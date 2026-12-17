@@ -5,7 +5,7 @@
   Originally created by kairyu. Unauthorized copying, distribution,
   or false attribution is prohibited.
 -->
-<html lang="zh-CN" data-appver="2026-10-19-111">
+<html lang="zh-CN" data-appver="2026-10-19-112">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
@@ -1846,8 +1846,11 @@ const Pages = (() => {
       const used=new Array(files.length).fill(false);
       const rows=bentos.map(b=>{
         let fi=-1, score=0, status='none';
+        // 精确归一匹配优先:完美匹配(Dice=1)胜过别名记忆,防旧脏别名把两项张冠李戴(手机端互换 bug)
+        const nb=qiNorm(b.name);
+        if(nb){ const j=files.findIndex((f,i)=>!used[i]&&qiNorm(f.name)===nb); if(j>=0){ fi=j; score=1; status='auto'; } }
         const aKey=line.id+'|'+b.name, aVal=alias[aKey];
-        if(aVal){ const j=files.findIndex((f,i)=>!used[i]&&f.name===aVal); if(j>=0){ fi=j; score=1; status='auto'; } }
+        if(fi<0 && aVal){ const j=files.findIndex((f,i)=>!used[i]&&f.name===aVal); if(j>=0){ fi=j; score=1; status='auto'; } }
         if(fi<0){
           let best=-1,bs=-1;
           files.forEach((f,i)=>{ if(used[i])return; const d=qiDice(b.name,f.name); if(d>bs){bs=d;best=i;} });
