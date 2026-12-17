@@ -5,7 +5,7 @@
   Originally created by kairyu. Unauthorized copying, distribution,
   or false attribution is prohibited.
 -->
-<html lang="zh-CN" data-appver="2026-10-19-113">
+<html lang="zh-CN" data-appver="2026-10-19-114">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
@@ -1083,15 +1083,20 @@ function showConfirmPopover(anchor, opts) {
   if (inputEl) inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doConfirm(); } });
   document.body.appendChild(pop);
   const pr = pop.getBoundingClientRect(); const m = 8;
-  // 没传 anchor 或 anchor 不在视口里 → 居中显示
+  var _sp = document.createElement('div'); _sp.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(_sp); var _satTop = parseFloat(getComputedStyle(_sp).height) || 0; _sp.remove();
   const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null;
-  if (!r || (r.width === 0 && r.height === 0)) {
+  const _kbMobile = window.matchMedia && window.matchMedia('(max-width:768px)').matches;
+  if (inputEl && _kbMobile) {
+    // 带输入框 + 手机:软键盘从底部升起,底部行的弹框会被完全遮住看不到。改为锚到顶部安全区下并水平居中,保证输入框+按钮始终在键盘上方(改名/新增)。
+    pop.style.left = Math.max(m, (window.innerWidth - pr.width) / 2) + 'px';
+    pop.style.top  = (_satTop + m + 4) + 'px';
+  } else if (!r || (r.width === 0 && r.height === 0)) {
+    // 没传 anchor 或 anchor 不在视口里 → 居中显示
     pop.style.left = ((window.innerWidth - pr.width) / 2) + 'px';
     pop.style.top  = ((window.innerHeight - pr.height) / 2) + 'px';
   } else {
     let left = r.left - pr.width - m; if (left < m) left = r.right + m;
     if (left + pr.width > window.innerWidth - m) left = Math.max(m, window.innerWidth - pr.width - m);
-    var _sp = document.createElement('div'); _sp.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(_sp); var _satTop = parseFloat(getComputedStyle(_sp).height) || 0; _sp.remove();
     let top = r.top + r.height/2 - pr.height/2; if (top < m + _satTop) top = m + _satTop;
     if (top + pr.height > window.innerHeight - m) top = window.innerHeight - pr.height - m;
     pop.style.left = left + 'px'; pop.style.top = top + 'px';
