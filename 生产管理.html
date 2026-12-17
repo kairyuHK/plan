@@ -5,7 +5,7 @@
   Originally created by kairyu. Unauthorized copying, distribution,
   or false attribution is prohibited.
 -->
-<html lang="zh-CN" data-appver="2026-10-19-112">
+<html lang="zh-CN" data-appver="2026-10-19-113">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
@@ -1844,21 +1844,15 @@ const Pages = (() => {
       const bentos=s.qtyBentos[line.id]||[];
       const files=(fileData[line.id]||[]).slice();
       const used=new Array(files.length).fill(false);
-      const rows=bentos.map(b=>{
-        let fi=-1, score=0, status='none';
-        // 精确归一匹配优先:完美匹配(Dice=1)胜过别名记忆,防旧脏别名把两项张冠李戴(手机端互换 bug)
-        const nb=qiNorm(b.name);
-        if(nb){ const j=files.findIndex((f,i)=>!used[i]&&qiNorm(f.name)===nb); if(j>=0){ fi=j; score=1; status='auto'; } }
-        const aKey=line.id+'|'+b.name, aVal=alias[aKey];
-        if(fi<0 && aVal){ const j=files.findIndex((f,i)=>!used[i]&&f.name===aVal); if(j>=0){ fi=j; score=1; status='auto'; } }
-        if(fi<0){
-          let best=-1,bs=-1;
-          files.forEach((f,i)=>{ if(used[i])return; const d=qiDice(b.name,f.name); if(d>bs){bs=d;best=i;} });
-          if(best>=0 && bs>=MAYBE){ fi=best; score=bs; status = bs>=AUTO?'auto':'maybe'; }
-        }
-        if(fi>=0) used[fi]=true;
-        return { bentoId:b.id, bentoName:b.name, status, fileIdx:fi, qty: fi>=0?files[fi].qty:null, score };
-      });
+      const rows=bentos.map(b=>({ bentoId:b.id, bentoName:b.name, status:'none', fileIdx:-1, qty:null, score:0 }));
+      // 三趟匹配:高置信项全局先占坑,防前面的便当用模糊把后面便当的精确/别名项抢走(如舞茸抢カニ飯)
+      // 趟1 精确归一(Dice=1,最强信号,胜过别名)
+      rows.forEach((r,ri)=>{ const nb=qiNorm(bentos[ri].name); if(!nb)return; const j=files.findIndex((f,i)=>!used[i]&&qiNorm(f.name)===nb); if(j>=0){ r.fileIdx=j; r.score=1; r.status='auto'; used[j]=true; } });
+      // 趟2 别名记忆(用户确认过的映射,胜过模糊)
+      rows.forEach((r,ri)=>{ if(r.fileIdx>=0)return; const aVal=alias[line.id+'|'+bentos[ri].name]; if(!aVal)return; const j=files.findIndex((f,i)=>!used[i]&&f.name===aVal); if(j>=0){ r.fileIdx=j; r.score=1; r.status='auto'; used[j]=true; } });
+      // 趟3 模糊(剩余便当在剩余文件项里挑)
+      rows.forEach((r,ri)=>{ if(r.fileIdx>=0)return; let best=-1,bs=-1; files.forEach((f,i)=>{ if(used[i])return; const d=qiDice(bentos[ri].name,f.name); if(d>bs){bs=d;best=i;} }); if(best>=0&&bs>=MAYBE){ r.fileIdx=best; r.score=bs; r.status=bs>=AUTO?'auto':'maybe'; used[best]=true; } });
+      rows.forEach(r=>{ r.qty = r.fileIdx>=0 ? files[r.fileIdx].qty : null; });
       const leftover=files.map((f,i)=>({name:f.name,qty:f.qty,used:used[i]})).filter(f=>!f.used && f.qty!=null);
       return { lineId:line.id, lineName:qtyLineName(line), bentos, files, rows, leftover };
     });
