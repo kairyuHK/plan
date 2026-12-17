@@ -5,7 +5,7 @@
   Originally created by kairyu. Unauthorized copying, distribution,
   or false attribution is prohibited.
 -->
-<html lang="zh-CN" data-appver="2026-10-19-114">
+<html lang="zh-CN" data-appver="2026-10-19-115">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
@@ -1086,10 +1086,22 @@ function showConfirmPopover(anchor, opts) {
   var _sp = document.createElement('div'); _sp.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(_sp); var _satTop = parseFloat(getComputedStyle(_sp).height) || 0; _sp.remove();
   const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null;
   const _kbMobile = window.matchMedia && window.matchMedia('(max-width:768px)').matches;
+  var _vvPlace = null;
   if (inputEl && _kbMobile) {
-    // 带输入框 + 手机:软键盘从底部升起,底部行的弹框会被完全遮住看不到。改为锚到顶部安全区下并水平居中,保证输入框+按钮始终在键盘上方(改名/新增)。
-    pop.style.left = Math.max(m, (window.innerWidth - pr.width) / 2) + 'px';
-    pop.style.top  = (_satTop + m + 4) + 'px';
+    // 带输入框 + 手机:软键盘从底部升起会遮住底部行的弹框。改为「居中在键盘上方的可见区」——键盘弹起后 visualViewport 收缩,随 resize 重新居中,既在中部又永不被键盘挡(改名/新增)。
+    _vvPlace = () => {
+      const tw = window.top || window, tv = tw.visualViewport;
+      if (!pop.isConnected) { if (tv) tv.removeEventListener('resize', _vvPlace); return; } // 弹框已关→自我注销,防监听泄漏
+      const ch = document.documentElement.clientHeight;
+      let kbH = tv ? (tw.innerHeight - tv.height - tv.offsetTop) : 0;
+      if (kbH < 80) kbH = Math.round(ch * 0.42); // 键盘未起时先按约42%预留,聚焦后 resize 校正,避免跳动
+      const avail = ch - kbH;
+      const prh = pop.getBoundingClientRect().height || pr.height;
+      pop.style.left = Math.max(m, (window.innerWidth - pr.width) / 2) + 'px';
+      pop.style.top  = Math.max(_satTop + m, (avail - prh) / 2) + 'px';
+    };
+    _vvPlace();
+    if ((window.top || window).visualViewport) (window.top || window).visualViewport.addEventListener('resize', _vvPlace);
   } else if (!r || (r.width === 0 && r.height === 0)) {
     // 没传 anchor 或 anchor 不在视口里 → 居中显示
     pop.style.left = ((window.innerWidth - pr.width) / 2) + 'px';
